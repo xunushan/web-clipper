@@ -1,6 +1,6 @@
 # web-clipper
 
-基于 [obsidian-web-clipper](https://github.com/obsidianmd/obsidian-clipper) 改造的网页转 Markdown 工具。
+基于 [obsidian-web-clipper](https://github.com/obsidianmd/obsidian-clipper) 改造的网页转 Markdown 工具，支持**脚本自动化运行**，无需浏览器扩展。
 
 ## 核心特性
 
