@@ -145,3 +145,63 @@ CLI 参数说明：
 | `--html` | 从本地 HTML 文件读取，用 `-` 表示 stdin |
 | `--vault` | Obsidian vault 名称 |
 | `--open` | 直接发送给 Obsidian 打开 |
+
+## Skill 打包方案（可选）
+
+将上述方案打包为独立 skill，做到开箱即用、依赖本地化。
+
+### 设计目标
+
+- 所有依赖安装在 skill 目录下，不污染全局环境
+- fetch 和 clip 通过管道传递，不落盘中间 HTML 文件
+- 首次运行自动检测并安装依赖
+
+### 目录结构
+
+```
+clip-skill/
+├── SKILL.md                 # skill 描述与使用说明
+├── setup.sh                 # 首次安装依赖（linkedom + playwright）
+├── clip.sh                  # 主入口，自动检测依赖，串联 fetch | cli
+├── fetch.mjs                # Playwright 抓页面 → stdout
+├── cli.cjs                  # 修复 bug 后构建的 obsidian-clipper CLI
+└── templates/
+    └── default.json
+```
+
+### 依赖策略
+
+`cli.cjs` 是 obsidian-clipper 构建产物，`defuddle` 和 `turndown` 已打包其中。外部只需要：
+
+| 依赖 | 原因 |
+|---|---|
+| `linkedom` | cli.cjs 运行时动态 require，无法内联打包 |
+| `playwright` + Chromium | 浏览器抓取，体积太大不内联 |
+
+`setup.sh` 用 `npm install --prefix "$SKILL_DIR"` 安装到本地，`clip.sh` 通过 `NODE_PATH` 环境变量让 `cli.cjs` 找到本地的 `linkedom`。
+
+### 管道流程
+
+```
+clip.sh <url> <output>
+    │
+    ├── node fetch.mjs <url>          # stdout → HTML
+    │       │
+    └── node cli.cjs <url>            # stdin ← HTML
+            --html -
+            -t <template>
+            -o <output>
+```
+
+### 使用
+
+```bash
+# 首次安装
+chmod +x setup.sh clip.sh && ./setup.sh
+
+# 抓取网页
+./clip.sh https://example.com ~/notes/article.md
+
+# 使用专用模板（YouTube、IMDB 等）
+./clip.sh https://www.youtube.com/watch?v=xxx ~/notes/video.md ~/clipper-templates/youtube.json
+```
