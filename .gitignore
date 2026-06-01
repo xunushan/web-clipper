@@ -7,3 +7,6 @@
 # Templates
 clipper-templates/
 community-templates/
+
+# macOS
+.DS_Store
