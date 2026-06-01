@@ -81,3 +81,67 @@ node clip.mjs https://www.youtube.com/watch?v=xxx /tmp/page.html templates/youtu
 1. **CLI 优先**：原生 CLI 设计，专注于命令行自动化场景
 2. **无需浏览器扩展**：直接通过 fetch-page 脚本或管道传递 HTML
 3. **开箱即用**：所有依赖本地化，适合集成到其他工具
+
+## 其它方案：使用 obsidian-clipper 官方 CLI（需修复 bug 后构建）
+
+obsidian-clipper 目前**未发布到 npm**，需要从 GitHub 源码构建。CLI v1.6.3 内部存在一个 bug 导致内容提取为空，需修复后构建。
+
+### 1. 克隆与构建
+
+```bash
+git clone https://github.com/obsidianmd/obsidian-clipper.git
+cd obsidian-clipper
+npm install
+```
+
+### 2. 修复 Bug
+
+v1.6.3 的 `src/api.ts` 和 `src/cli.ts` 中存在同一个 bug：将 `doc.documentElement` 传给 Defuddle，而 linkedom 的 `doc.documentElement` 始终非 null，导致始终走错误分支，内容提取为空。正确做法是直接传 `doc`。
+
+```bash
+# 修复 src/api.ts
+sed -i '' 's/const documentElement = doc\.documentElement || doc;/const documentElement = doc;/' src/api.ts
+
+# 修复 src/cli.ts
+sed -i '' 's/(parsedDocument\.documentElement || parsedDocument) as unknown as Document/parsedDocument as unknown as Document/' src/cli.ts
+
+# 验证修复
+grep -n "documentElement" src/api.ts src/cli.ts
+```
+
+### 3. 构建 CLI
+
+```bash
+npm run build:cli   # 生成 dist/cli.cjs
+npm link            # 注册为全局命令 obsidian-clipper
+```
+
+### 4. 完整使用流程
+
+```bash
+# Step 1：抓取网页 HTML（用 Playwright）
+node fetch-page.mjs https://example.com /tmp/page.html
+
+# Step 2：解析转 Markdown
+obsidian-clipper https://example.com \
+  --html /tmp/page.html \
+  -t default-template.json \
+  -o /tmp/clipped.md
+
+# 或直接发送到 Obsidian vault
+obsidian-clipper https://example.com \
+  --html /tmp/page.html \
+  -t default-template.json \
+  --vault "My Vault" \
+  --open
+```
+
+CLI 参数说明：
+
+| 参数 | 说明 |
+|------|------|
+| `-t, --template` | 模板 JSON 文件或目录（必填） |
+| `-o, --output` | 输出 .md 文件路径 |
+| `--html` | 从本地 HTML 文件读取，用 `-` 表示 stdin |
+| `--vault` | Obsidian vault 名称 |
+| `--open` | 直接发送给 Obsidian 打开 |
