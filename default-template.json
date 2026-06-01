@@ -1,0 +1,9 @@
+{
+  "id": "default",
+  "name": "Default",
+  "behavior": "create",
+  "noteNameFormat": "{{title}}",
+  "path": "",
+  "noteContentFormat": "# {{title}}\n\n**URL:** {{url}}\n**Author:** {{author}}\n**Published:** {{published}}\n\n---\n\n{{content}}",
+  "properties": []
+}
