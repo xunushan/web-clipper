@@ -3,3 +3,7 @@
 
 # Traces
 .traces/
+
+# Templates
+clipper-templates/
+community-templates/
